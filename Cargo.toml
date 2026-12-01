@@ -7,3 +7,4 @@ edition = "2024"
 trace = []
 
 [dependencies]
+itertools = "0.15.0"
