@@ -1,76 +1,84 @@
-use std::collections::HashMap;
-
 #[allow(unused_imports)]
 use advent_of_code_26::trace;
 use itertools::Itertools;
+use strum::EnumCount;
 
 const TEST_1: &str = include_str!("../../input/02/test_1.txt");
 const TEST_2: &str = include_str!("../../input/02/test_2.txt");
 const INPUT: &str = include_str!("../../input/02/input.txt");
 
-#[derive(Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, EnumCount)]
 enum Color {
     Red,
     Orange,
     Yellow,
     Green,
     Blue,
-    Violet
+    Violet,
 }
 
 fn part_1(input: &str) -> String {
     use Color::*;
 
-    let indicies = HashMap::from([(Red, 0), (Orange, 1), (Yellow, 2), (Green, 3), (Blue, 4), (Violet, 5)]);
-    let distance = input.chars().map(|c| match c {
-        'r' => Red,
-        'o' => Orange,
-        'y' => Yellow,
-        'g' => Green,
-        'b' => Blue,
-        'v' => Violet,
-        _ => panic!("Unknown color: {}", c)
-    }).fold((0, Red), |(distance, current_color), next_color| {
-        let current_index = indicies[&current_color];
-        let next_index = indicies[&next_color];
+    let distance = input
+        .chars()
+        .map(|c| match c {
+            'r' => Red,
+            'o' => Orange,
+            'y' => Yellow,
+            'g' => Green,
+            'b' => Blue,
+            'v' => Violet,
+            _ => panic!("Unknown color: {}", c),
+        })
+        .fold((0, Red), |(distance, current_color), next_color| {
+            let current_index = current_color as usize;
+            let next_index = next_color.clone() as usize;
+            let distance = if next_index > current_index {
+                distance - current_index + next_index
+            } else {
+                distance + Color::COUNT - current_index + next_index
+            };
 
-        if current_index == next_index {
-            (distance + indicies.len(), next_color)
-        } else if next_index > current_index {
-            (distance + (next_index - current_index) , next_color)
-        } else {
-            (distance + indicies.len() - current_index + next_index, next_color)
-        }
-    }).0;
+            (distance, next_color)
+        })
+        .0;
     format!("{}", distance)
 }
 
 fn part_2(input: &str) -> String {
     use Color::*;
 
-    let indicies = HashMap::from([(Red, 0), (Orange, 1), (Yellow, 2), (Green, 3), (Blue, 4), (Violet, 5)]);
-    let sorted_indicies = HashMap::from([(Red, 0), (Violet, 1), (Blue, 2), (Green, 3), (Yellow, 4), (Orange, 5)]);
-    let distance = input.chars().map(|c| match c {
-        'r' => Red,
-        'o' => Orange,
-        'y' => Yellow,
-        'g' => Green,
-        'b' => Blue,
-        'v' => Violet,
-        _ => panic!("Unknown color: {}", c)
-    }).sorted_unstable_by_key(|color| sorted_indicies[color])
-    .fold((0, Red), |(distance, current_color), next_color| {
-        let current_index = indicies[&current_color];
-        let next_index = indicies[&next_color];
+    let distance = input
+        .chars()
+        .map(|c| match c {
+            'r' => Red,
+            'o' => Orange,
+            'y' => Yellow,
+            'g' => Green,
+            'b' => Blue,
+            'v' => Violet,
+            _ => panic!("Unknown color: {}", c),
+        })
+        .sorted_unstable_by_key(|color| {
+            if *color == Red {
+                isize::MIN
+            } else {
+                -((color.clone() as usize) as isize)
+            }
+        })
+        .fold((0, Red), |(distance, current_color), next_color| {
+            let current_index = current_color as usize;
+            let next_index = next_color.clone() as usize;
+            let distance = if next_index > current_index {
+                distance - current_index + next_index
+            } else {
+                distance + Color::COUNT - current_index + next_index
+            };
 
-        if current_index == next_index {
-            (distance + indicies.len(), next_color)
-        } else if next_index > current_index {
-            (distance + (next_index - current_index) , next_color)
-        } else {
-            (distance + indicies.len() - current_index + next_index, next_color)
-        }
-    }).0;
+            (distance, next_color)
+        })
+        .0;
     format!("{}", distance)
 }
 
