@@ -1,13 +1,14 @@
+use Color::*;
 #[allow(unused_imports)]
 use advent_of_code_26::trace;
-use strum::{EnumIter};
-use Color::*;
+use itertools::Itertools;
+use strum::EnumIter;
 
 const TEST_1: &str = include_str!("../../input/04/test_1.txt");
 const TEST_2: &str = include_str!("../../input/04/test_2.txt");
 const INPUT: &str = include_str!("../../input/04/input.txt");
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash, EnumIter)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, EnumIter)]
 enum Color {
     Red,
     Orange,
@@ -17,35 +18,29 @@ enum Color {
     Violet,
 }
 
-fn find_minimal_instructions(barcode: Vec<Option<Color>>) -> Vec<Option<Color>> {
-    if barcode.iter().all(|color| *color == None) {
-        return Vec::from([None]);
-    }
+fn find_minimal_instructions(barcode: &Vec<Option<Color>>) -> Vec<Option<Color>> {
+    for i in 1..barcode.len() {
+        let mut chunks = barcode.chunks(i);
+        let first_chunk = chunks.next().unwrap().to_vec();
 
-    for i in 0..barcode.len() {
-        let chunks = barcode.chunks(i + 1).collect::<Vec<_>>();
-        let mut pattern = chunks[0].into_iter().cloned().collect::<Vec<_>>();
-        let mut found = true;
-
-        for chunk in chunks.into_iter().skip(1) {
-            for i in 0..chunk.len() {
-                let (a, b) = (pattern[i].clone(), chunk[i].clone());
-                if a.is_none() || b.is_none() || a.unwrap() == b.clone().unwrap() {
-                    if b.is_some() {
-                        pattern[i] = b;
-                    }
+        if let Some(instructions) = chunks
+            .try_fold(first_chunk, |pattern, chunk| {
+                pattern.iter().zip_longest(chunk).map(|pair| {
+                let (a, b) = pair.or_else(|| &None, || &None);
+                if a.is_none() {
+                    Some(*b)
+                } else if b.is_none() || a.unwrap() == b.unwrap() {
+                    Some(*a)
                 } else {
-                    found = false;
+                    None
                 }
-            }
-        }
-
-        if found {
-            return pattern;
+            }).collect::<Option<Vec<_>>>()
+        }) {
+            return instructions
         }
     }
 
-    unreachable!("no valid instructions found for barcode: {:?}", barcode);
+    barcode.clone()
 }
 
 fn part_1(input: &str) -> String {
@@ -69,14 +64,14 @@ fn part_1(input: &str) -> String {
 
     let instructions: Vec<Vec<Option<Color>>> = barcodes
         .into_iter()
-        .map(|barcode| find_minimal_instructions(barcode))
+        .map(|barcode| find_minimal_instructions(&barcode))
         .collect();
 
     trace!("instructions: {:?}", instructions);
 
     let count = instructions.iter().map(|instr| instr.len()).sum::<usize>();
 
-    format!("{}", count)
+    format!("{} instructions", count)
 }
 
 fn part_2(input: &str) -> String {
@@ -100,11 +95,11 @@ fn part_2(input: &str) -> String {
 
     trace!("barcode: {:?}", barcode);
 
-    let instructions = find_minimal_instructions(barcode);
+    let instructions = find_minimal_instructions(&barcode);
 
     trace!("instructions: {:?}", instructions);
 
-    format!("{}", instructions.len())
+    format!("{} instructions", instructions.len())
 }
 
 fn main() {
