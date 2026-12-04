@@ -1,9 +1,6 @@
-use std::collections::VecDeque;
-
 #[allow(unused_imports)]
 use advent_of_code_26::trace;
-use memoize::memoize;
-use strum::{EnumIter, IntoEnumIterator};
+use strum::{EnumIter};
 use Color::*;
 
 const TEST_1: &str = include_str!("../../input/04/test_1.txt");
@@ -20,65 +17,57 @@ enum Color {
     Violet,
 }
 
-#[memoize]
-fn find_minimal_instructions(barcode: Vec<Option<Color>>) -> Vec<Color> {
+fn find_minimal_instructions(barcode: Vec<Option<Color>>) -> Vec<Option<Color>> {
     if barcode.iter().all(|color| *color == None) {
-        return Vec::from([Red]);
-    }
-
-    let mut queue: VecDeque<Vec<Color>> = Color::iter()
-        .map(|color| vec![color])
-        .collect();
-
-    while let Some(instructions) = queue.pop_front() {
-        let pattern = instructions.iter().cycle().take(barcode.len()).cloned().collect::<Vec<_>>();
-        if barcode.iter().zip(pattern.iter()).all(|(b, p)| b.is_none() || *b == Some(p.clone())) {
-            return instructions;
-        } else {
-            Color::iter().for_each(|color| {
-                let mut new_instructions = instructions.clone();
-                new_instructions.push(color);
-                queue.push_back(new_instructions);
-            });
-        }
-    }
-    unreachable!("no valid instructions found for barcode: {:?}", barcode);
-}
-
-
-#[memoize]
-fn find_minimal_instructions_2(barcode: Vec<Option<Color>>) -> Vec<Color> {
-    if barcode.iter().all(|color| *color == None) {
-        return Vec::from([Red]);
+        return Vec::from([None]);
     }
 
     for i in 0..barcode.len() {
         let chunks = barcode.chunks(i + 1).collect::<Vec<_>>();
+        let mut pattern = chunks[0].into_iter().cloned().collect::<Vec<_>>();
+        let mut found = true;
 
-        (0..i+1).all(|index| chunks[0][index] == chunks[1][index] || chunks[1][index].is_none());
+        for chunk in chunks.into_iter().skip(1) {
+            for i in 0..chunk.len() {
+                let (a, b) = (pattern[i].clone(), chunk[i].clone());
+                if a.is_none() || b.is_none() || a.unwrap() == b.clone().unwrap() {
+                    if b.is_some() {
+                        pattern[i] = b;
+                    }
+                } else {
+                    found = false;
+                }
+            }
+        }
+
+        if found {
+            return pattern;
+        }
     }
 
-    Vec::new()
+    unreachable!("no valid instructions found for barcode: {:?}", barcode);
 }
 
 fn part_1(input: &str) -> String {
     let barcodes: Vec<Vec<Option<Color>>> = input
         .lines()
-        .map(|line| line
-            .chars()
-            .map(|char| match char {
-                'r' => Some(Red),
-                'o' => Some(Orange),
-                'y' => Some(Yellow),
-                'g' => Some(Green),
-                'b' => Some(Blue),
-                'v' => Some(Violet),
-                '?' => None,
-                _ => panic!("unknown char: {}", char),
-            }).collect())
+        .map(|line| {
+            line.chars()
+                .map(|char| match char {
+                    'r' => Some(Red),
+                    'o' => Some(Orange),
+                    'y' => Some(Yellow),
+                    'g' => Some(Green),
+                    'b' => Some(Blue),
+                    'v' => Some(Violet),
+                    '?' => None,
+                    _ => panic!("unknown char: {}", char),
+                })
+                .collect()
+        })
         .collect();
 
-    let instructions: Vec<Vec<Color>> = barcodes
+    let instructions: Vec<Vec<Option<Color>>> = barcodes
         .into_iter()
         .map(|barcode| find_minimal_instructions(barcode))
         .collect();
@@ -93,18 +82,20 @@ fn part_1(input: &str) -> String {
 fn part_2(input: &str) -> String {
     let barcode: Vec<Option<Color>> = input
         .lines()
-        .flat_map(|line| line
-            .chars()
-            .map(|char| match char {
-                'r' => Some(Red),
-                'o' => Some(Orange),
-                'y' => Some(Yellow),
-                'g' => Some(Green),
-                'b' => Some(Blue),
-                'v' => Some(Violet),
-                '?' => None,
-                _ => panic!("unknown char: {}", char),
-            }).collect::<Vec<_>>())
+        .flat_map(|line| {
+            line.chars()
+                .map(|char| match char {
+                    'r' => Some(Red),
+                    'o' => Some(Orange),
+                    'y' => Some(Yellow),
+                    'g' => Some(Green),
+                    'b' => Some(Blue),
+                    'v' => Some(Violet),
+                    '?' => None,
+                    _ => panic!("unknown char: {}", char),
+                })
+                .collect::<Vec<_>>()
+        })
         .collect();
 
     trace!("barcode: {:?}", barcode);
